@@ -1,0 +1,17 @@
+Orbit release notes
+
+2.4.0
+New misfire policy run_all starts every missed run, oldest first.
+New command orbitctl workers drain stops giving a worker new runs so it can be taken down
+for maintenance without losing work.
+The container image orbit/server:2.4 now runs as a non-root user (uid 10001).
+
+2.3.0
+The minimum interval for "every" schedules was lowered from five minutes to one minute.
+orbitctl runs logs gained the --follow flag.
+Fixed: a paused job could start one extra run if it was paused within a second of its
+scheduled time.
+
+2.2.0
+Removed support for SQLite as the server database. PostgreSQL 14 or newer is required.
+Added the orbit_schedule_lag_seconds metric.

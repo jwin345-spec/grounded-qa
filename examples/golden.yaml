@@ -1,0 +1,138 @@
+# Golden set for the fictional Orbit docs in examples/orbit-docs.
+#
+# expected_sources: files that contain the answer (compared by path relative to the
+#   ingested folder). Retrieval recall@k and MRR are computed against these.
+# must_include: short facts the answer must contain (case-insensitive substring match).
+#   Only checked when answers are graded with --grade.
+# expect_insufficient: the documents do not answer the question; the right behaviour is
+#   to say so.
+
+cases:
+  - id: default-api-port
+    question: What port does the Orbit API listen on by default?
+    expected_sources: [overview.md, configuration.md]
+    must_include: ["7420"]
+
+  - id: database-requirement
+    question: Which database does orbit-server need, and can I use SQLite?
+    expected_sources: [installation.md, release-notes.txt]
+    must_include: ["PostgreSQL 14"]
+
+  - id: worker-join-token-expiry
+    question: How long is a worker join token valid?
+    expected_sources: [installation.md]
+    must_include: ["24 hours"]
+
+  - id: cron-seconds
+    question: Can I use a seconds field in an Orbit cron expression?
+    expected_sources: [scheduling.md]
+
+  - id: minimum-interval
+    question: What is the shortest interval I can use with an every schedule?
+    expected_sources: [scheduling.md, release-notes.txt]
+    must_include: ["one minute"]
+
+  - id: schedule-timezone
+    question: Which time zone are schedules evaluated in, and how do I change it?
+    expected_sources: [scheduling.md]
+    must_include: ["UTC", "timezone"]
+
+  - id: dst-skipped-hour
+    question: What happens to a run scheduled inside the hour skipped by a daylight saving change?
+    expected_sources: [scheduling.md]
+    must_include: ["next valid time"]
+
+  - id: misfire-default
+    question: What is the default misfire policy for missed runs?
+    expected_sources: [scheduling.md]
+    must_include: ["run_once"]
+
+  - id: retry-default-attempts
+    question: How many times does Orbit run a job that keeps failing, by default?
+    expected_sources: [retries.md]
+    must_include: ["3"]
+
+  - id: backoff-schedule
+    question: How is the delay between retry attempts calculated?
+    expected_sources: [retries.md]
+    must_include: ["10 seconds", "10 minutes"]
+
+  - id: no-retry-exit-codes
+    question: How do I stop Orbit from retrying a job when it fails because of invalid input?
+    expected_sources: [retries.md]
+    must_include: ["no_retry_exit_codes"]
+
+  - id: timeout-signals
+    question: What does the worker do when a run reaches its timeout?
+    expected_sources: [retries.md]
+    must_include: ["SIGTERM", "SIGKILL"]
+
+  - id: worker-concurrency-default
+    question: How many runs can one worker execute at the same time by default?
+    expected_sources: [concurrency.md]
+    must_include: ["4"]
+
+  - id: overlap-default
+    question: What happens if a job is still running when its next scheduled run is due?
+    expected_sources: [concurrency.md]
+    must_include: ["skip"]
+
+  - id: priority-order
+    question: Do higher or lower priority numbers run first?
+    expected_sources: [concurrency.md]
+    must_include: ["higher"]
+
+  - id: lease-timeout
+    question: How long before a worker that stops sending heartbeats loses its runs?
+    expected_sources: [concurrency.md, troubleshooting.md]
+    must_include: ["45 seconds"]
+
+  - id: env-override
+    question: How do I set the database URL with an environment variable instead of the config file?
+    expected_sources: [configuration.md]
+    must_include: ["ORBIT_DATABASE_URL"]
+
+  - id: secrets
+    question: How should I give a job a password without putting it in the job definition?
+    expected_sources: [configuration.md, cli-reference.md]
+    must_include: ["secret://"]
+
+  - id: metrics-port
+    question: Where can Prometheus scrape Orbit metrics?
+    expected_sources: [monitoring.md, configuration.md]
+    must_include: ["7421"]
+
+  - id: pending-runs
+    question: My runs are stuck in pending. What should I check?
+    expected_sources: [troubleshooting.md]
+
+  - id: drain-before-maintenance
+    question: How do I take a worker down for maintenance without losing runs?
+    expected_sources: [troubleshooting.md, cli-reference.md, release-notes.txt]
+    must_include: ["drain"]
+
+  - id: job-dependencies
+    question: How do I make one job run only after another job has finished?
+    expected_sources: [overview.md]
+    must_include: ["trigger"]
+
+  # The documents do not answer these.
+  - id: no-slack-alerts
+    question: How do I send a Slack message when a run fails?
+    expect_insufficient: true
+
+  - id: no-pricing
+    question: How much does an Orbit Enterprise license cost?
+    expect_insufficient: true
+
+  - id: no-backup-procedure
+    question: What is the recommended way to back up and restore Orbit's data?
+    expect_insufficient: true
+
+  - id: no-ldap
+    question: How do I configure LDAP login for the Orbit web UI?
+    expect_insufficient: true
+
+  - id: no-max-workers
+    question: What is the maximum number of workers a single Orbit cluster supports?
+    expect_insufficient: true
