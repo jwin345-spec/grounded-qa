@@ -1,7 +1,8 @@
 """Split Markdown or plain text into retrieval chunks.
 
 Chunks follow the document's structure: the text is first cut into sections at ATX
-headings (``#`` to ``######``), each section into paragraphs, and paragraphs are packed
+headings (``#`` to ``######``) and single-line setext headings (a line underlined with
+``===`` or ``---``), each section into paragraphs, and paragraphs are packed
 into chunks of at most ``max_chars``. Consecutive chunks of a section share up to
 ``overlap_chars`` of trailing paragraphs so a fact that straddles a boundary is still
 retrievable from one chunk. A paragraph longer than ``max_chars`` is split into
@@ -19,6 +20,8 @@ import re
 from dataclasses import dataclass
 
 _HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
+_SETEXT_RE = re.compile(r"^[ \t]{0,3}(=+|-+)[ \t]*$")
+_NOT_SETEXT_TEXT_RE = re.compile(r"^[ \t]{0,3}(?:[-*+>|]|\d+[.)])(?:\s|$)|^[ \t]{4}")
 _FENCE_RE = re.compile(r"^[ \t]{0,3}(```|~~~)")
 
 
@@ -35,7 +38,7 @@ class ChunkerConfig:
 
     def fingerprint(self) -> str:
         """Identifies the chunking behaviour; a change forces documents to be re-chunked."""
-        raw = f"v1:{self.max_chars}:{self.overlap_chars}"
+        raw = f"v2:{self.max_chars}:{self.overlap_chars}"
         return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
 
@@ -65,6 +68,16 @@ def _lines(text: str, start: int, end: int) -> list[tuple[int, int, str]]:
     return out
 
 
+def _is_setext_title(lines: list[tuple[int, int, str]], i: int) -> bool:
+    """True if line ``i`` is a one-line paragraph a setext underline can turn into a heading."""
+    line = lines[i][2]
+    if not line.strip() or _NOT_SETEXT_TEXT_RE.match(line) or _FENCE_RE.match(line):
+        return False
+    if _HEADING_RE.match(line) or _SETEXT_RE.match(line):
+        return False
+    return i == 0 or not lines[i - 1][2].strip()
+
+
 def _sections(text: str) -> list[tuple[str, int, int]]:
     """Return (heading_path, body_start, body_end) for each section with content."""
     sections: list[tuple[str, int, int]] = []
@@ -72,19 +85,31 @@ def _sections(text: str) -> list[tuple[str, int, int]]:
     heading = ""
     body_start = 0
     in_fence = False
-    for line_start, line_end, line in _lines(text, 0, len(text)):
+    lines = _lines(text, 0, len(text))
+    for i, (line_start, line_end, line) in enumerate(lines):
         if _FENCE_RE.match(line):
             in_fence = not in_fence
             continue
-        match = None if in_fence else _HEADING_RE.match(line)
-        if match is None:
+        if in_fence:
             continue
-        sections.append((heading, body_start, line_start))
-        level = len(match.group(1))
+        title_start = line_start
+        match = _HEADING_RE.match(line)
+        if match is not None:
+            level, title = len(match.group(1)), match.group(2).strip()
+        else:
+            level, title = 0, ""
+            underline = _SETEXT_RE.match(line)
+            if underline is not None and i > 0 and _is_setext_title(lines, i - 1):
+                level = 1 if underline.group(1)[0] == "=" else 2
+                title_start, _, title_line = lines[i - 1]
+                title = title_line.strip()
+        if not level:
+            continue
+        sections.append((heading, body_start, title_start))
         while stack and stack[-1][0] >= level:
             stack.pop()
-        stack.append((level, match.group(2).strip()))
-        heading = " > ".join(title for _, title in stack)
+        stack.append((level, title))
+        heading = " > ".join(t for _, t in stack)
         body_start = line_end
     sections.append((heading, body_start, len(text)))
     return [s for s in sections if text[s[1] : s[2]].strip()]

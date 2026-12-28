@@ -50,7 +50,8 @@ demo. Problems start once people rely on the answers:
 
 `gqa ingest <dir>` walks the folder for `.md`, `.markdown` and `.txt` files (hidden
 directories are skipped). Each file is split into sections at ATX headings (`#` to
-`######`, ignoring `#` lines inside fenced code), each section into paragraphs, and
+`######`, ignoring `#` lines inside fenced code) and single-line setext headings (a line
+underlined with `===` for level 1 or `---` for level 2), each section into paragraphs, and
 paragraphs are packed into chunks of up to 1,200 characters. Consecutive chunks in a
 section share up to 200 characters of trailing paragraphs, so a fact near a boundary is
 still found in one chunk. A paragraph longer than the limit is split into overlapping
@@ -324,8 +325,9 @@ handled.
   supports the sentence that cites it; `--grade` measures that only indirectly.
 - One index mirrors one folder. Ingesting a different folder into the same index removes
   documents that aren't in it.
-- Markdown handling is heuristic: ATX headings only (no setext `===` headings), and tables
-  and lists are treated as plain paragraphs.
+- Markdown handling is heuristic: ATX headings and single-line setext headings (`Title`
+  underlined with `===` or `---`) are recognised, but a multi-line paragraph followed by an
+  underline is not treated as a heading, and tables and lists are plain paragraphs.
 - The HTTP API has no authentication or rate limiting.
 - Source text is marked as data in the prompt, but that reduces prompt injection from
   documents; it doesn't rule it out.

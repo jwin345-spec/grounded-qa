@@ -152,7 +152,7 @@ class ClaudeAnswerModel:
             raise TransientModelError(f"connection error: {exc}") from exc
 
         if response.stop_reason == "refusal":
-            category = response.stop_details.category if response.stop_details else None
+            category = getattr(response.stop_details, "category", None)
             raise ModelRefusal(f"model declined the request (category: {category})")
         payload = response.parsed_output
         if payload is None:

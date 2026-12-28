@@ -105,3 +105,54 @@ def test_invalid_config(max_chars: int, overlap: int) -> None:
 
 def test_fingerprint_changes_with_settings() -> None:
     assert ChunkerConfig(1200, 200).fingerprint() != ChunkerConfig(1000, 200).fingerprint()
+
+
+SETEXT = """Guide
+=====
+
+Intro paragraph.
+
+Install
+-------
+
+Step one.
+
+### Linux
+
+Use the tarball.
+
+Usage
+---
+
+Run it.
+"""
+
+
+def test_setext_headings_build_heading_paths() -> None:
+    chunks = chunk_text(SETEXT)
+    assert [c.heading for c in chunks] == [
+        "Guide",
+        "Guide > Install",
+        "Guide > Install > Linux",
+        "Guide > Usage",
+    ]
+    assert [c.text for c in chunks] == [
+        "Intro paragraph.",
+        "Step one.",
+        "Use the tarball.",
+        "Run it.",
+    ]
+
+
+def test_thematic_break_and_multiline_paragraph_are_not_setext_headings() -> None:
+    text = "# Title\n\nBefore.\n\n---\n\nAfter.\n\nline one\nline two\n---\nmore\n"
+    chunks = chunk_text(text)
+    assert [c.heading for c in chunks] == ["Title"]
+    assert "line one\nline two\n---\nmore" in chunks[0].text
+
+
+def test_setext_underline_after_list_item_or_in_fence_is_ignored() -> None:
+    text = "# T\n\n- item\n---\n\n```\nnot heading\n---\n```\n\n| a |\n|---|\n"
+    chunks = chunk_text(text)
+    assert [c.heading for c in chunks] == ["T"]
+    assert "not heading\n---" in chunks[0].text
